@@ -32,7 +32,11 @@ The fork knows everything you talked about so far. What you ask there never show
 
 ## Install
 
-This works on Linux, in the terminal app [Terminator](https://gnome-terminator.org/). Open Claude Code there and type this into the chat:
+This works on Linux, in the terminal app [Terminator](https://gnome-terminator.org/).
+
+### Claude Code
+
+Open Claude Code in Terminator and type this into the chat:
 
 ```
 /plugin install alt-fork --marketplace hovercat/alt-fork
@@ -40,9 +44,21 @@ This works on Linux, in the terminal app [Terminator](https://gnome-terminator.o
 
 Answer `y`, then press Enter. Now it works in every project.
 
+### GitHub Copilot CLI
+
+Run this in your terminal:
+
+```
+copilot plugin marketplace add hovercat/alt-fork
+copilot plugin install alt-fork@alt-fork
+python3 ~/.copilot/installed-plugins/alt-fork/alt-fork/copilot/copilot_keys.py install
+```
+
+Copilot's keys can't be changed. So the last line puts a small program in front of `copilot` that catches Alt+E and Alt+O and passes everything else on. It also sets Copilot's status line, which shows what the key did. You need [uv](https://docs.astral.sh/uv/).
+
 ## Many forks open?
 
-Each fork has a number, and your first message becomes its name: `fork 1: what is an index anyway?` You see it under the prompt. If you fork a fork, you get `fork 1.1`.
+Each fork has a number, and your first message becomes its name: `fork 1: what is an index anyway?` You see it under the prompt. In Copilot you see only the number. If you fork a fork, you get `fork 1.1`.
 
 ## Good to know
 
