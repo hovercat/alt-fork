@@ -4,7 +4,7 @@ You want to try another idea without messing up your chat. So you fork it: a cop
 
 ```text
 +--------------------+--------------------+
-| your chat          | the fork           |
+| original           | fork 1             |
 |                    |                    |
 | > fix the login    | > fix the login    |
 |   Done.            |   Done.            |
@@ -32,8 +32,13 @@ Works in [Terminator](https://gnome-terminator.org/), a Linux terminal that can 
 
 Answer `y`, then press Enter to install it for all your projects.
 
+## Which fork is which?
+
+Every fork has a number, shown in its panel title and at the prompt. After your first message, the line under the prompt also says what it is about: `fork 2: try it without the library`. A fork of fork 2 is `fork 2.1`.
+
 ## Good to know
 
+- **Same settings.** The fork keeps the model, effort, permission mode and start options of your session. If permission checks are off, they are off in the fork too.
 - **Same files.** Both sessions work in the same folder, so they can overwrite each other's changes.
 - **The fork needs a first message.** An empty chat has nothing to fork.
 - **In another terminal app**, Alt+E copies the fork command, and you paste it where you want it.
