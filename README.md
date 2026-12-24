@@ -1,47 +1,52 @@
-# alt-fork: Alt+E forks your Claude session into a new panel
+# alt-fork: open a copy of your Claude chat in a new panel
 
-You want to try another idea without messing up your chat. So you fork it: a copy that knows everything so far. Claude's `/fork` leaves you with two sessions in one terminal. **Alt+E** opens the copy in its own panel, right next to the first:
+Claude is in the middle of your work, and you want to ask something else. Press **Alt+E**. A copy of your chat opens in a new panel, and you ask there:
 
 ```text
-+--------------------+--------------------+
-| original           | fork 1             |
+user@laptop:~/shop$ claude
+
+> why is the login slow?
+
+  It loads every user from the database.
+  An index on the email column fixes it.
+
+> _   -._.- here the user presses alt+e -._.-
+
++- original ---------+- fork 1 -----------+
 |                    |                    |
-| > fix the login    | > fix the login    |
-|   Done.            |   Done.            |
-|                    |                    |
-| > now the tests    | > try it without   |
-|                    |   the library      |
+| > ok, add it       | > what is an index |
+|                    |   anyway?          |
+|   Added. The login |                    |
+|   is fast now.     |   Like the index   |
+|                    |   of a book: ...   |
+| > _                | > _                |
 +--------------------+--------------------+
 ```
 
-| Key | Where the fork opens |
-| --- | --- |
-| **Alt+E** | on the right |
-| **Alt+O** | below |
+The fork knows everything you talked about so far. What you ask there never shows up in your original chat.
+
+**Alt+E** opens the fork on the right, **Alt+O** opens it below.
 
 > [!IMPORTANT]
-> This README is written by AI.
+> **This README is written by AI.**
 
 ## Install
 
-Works in [Terminator](https://gnome-terminator.org/), a Linux terminal that can split its window into panels. Paste this into Claude Code:
+This works on Linux, in the terminal app [Terminator](https://gnome-terminator.org/). Open Claude Code there and type this into the chat:
 
 ```
 /plugin install alt-fork --marketplace hovercat/alt-fork
 ```
 
-Answer `y`, then press Enter to install it for all your projects.
+Answer `y`, then press Enter. Now it works in every project.
 
-## Which fork is which?
+## Many forks open?
 
-Every fork has a number, shown in its panel title and at the prompt. After your first message, the line under the prompt also says what it is about: `fork 2: try it without the library`. A fork of fork 2 is `fork 2.1`.
+Each fork has a number, and your first message becomes its name: `fork 1: what is an index anyway?` You see it under the prompt. If you fork a fork, you get `fork 1.1`.
 
 ## Good to know
 
-- **Same settings.** The fork keeps the model, effort, permission mode and start options of your session. If permission checks are off, they are off in the fork too.
-- **Same files.** Both sessions work in the same folder, so they can overwrite each other's changes.
-- **The fork needs a first message.** An empty chat has nothing to fork.
-- **In another terminal app**, Alt+E copies the fork command, and you paste it where you want it.
-- **When you close Claude in the fork**, the panel stays open as a normal shell.
-
-Alt+E and Alt+O match Terminator's own Ctrl+Shift+E and Ctrl+Shift+O. In Claude Code, Alt+O normally switches fast mode. Use `/fast` for that instead.
+- **Both chats work on the same files.** Let only one of them change code at a time.
+- **The fork has the same settings as your chat**, permissions included. If Claude may do everything without asking, the fork may too.
+- **Alt+O used to switch fast mode.** Type `/fast` for that now.
+- **Not in Terminator?** Alt+E copies a command instead. Paste it into any other terminal to open the fork there.
