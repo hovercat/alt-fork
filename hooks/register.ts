@@ -86,14 +86,16 @@ export async function fork($: EngineInterface, where: keyof typeof SPLIT) {
   const folder = await $.session.root()
   const number = await nextNumber($)
   const name = `fork ${number}`
-  const claude = `cd ${quote(folder)} && ALT_FORK=${number} claude --name ${quote(name)} --resume ${await $.session.id()} --fork-session ${(await sameSettings($)).map(quote).join(' ')}`
+  const claude = `cd ${quote(folder)} && ALT_FORK=${number} command claude --name ${quote(name)} --resume ${await $.session.id()} --fork-session ${(await sameSettings($)).map(quote).join(' ')}`
   if (!(await $.env.get('TERMINATOR_UUID'))) {
     const copied = await $.ui.copy({ text: claude })
     return copied.isCopied ? 'Not in Terminator. Fork command copied: paste it into another terminal' : `Not in Terminator. Run: ${claude}`
   }
 
+  // Interactive (-i), so the fork gets what ~/.zshrc or ~/.bashrc sets, like API keys.
   // The shell afterwards keeps the panel open when Claude ends or fails to start.
-  const split = await $.process.run(['remotinator', SPLIT[where], '-T', name, '-x', `${claude}; exec "$SHELL"`])
+  const run = `exec "$SHELL" -ic ${quote(`${claude}; exec "$SHELL"`)}`
+  const split = await $.process.run(['remotinator', SPLIT[where], '-T', name, '-x', run])
   const answer = (split.stdout + split.stderr).trim()
   return split.exitCode === 0 && !answer.includes('ERROR') ? `Opened ${name} ${where}` : `Fork failed: ${answer}`
 }

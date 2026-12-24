@@ -29,20 +29,27 @@ function session({ turns = 1, terminator = 'urn:uuid:1', stdout = 'urn:uuid:2', 
   return { $: fake as never, ran, copied, status }
 }
 
+// What the interactive shell is given to run, its quoting undone.
+function unwrapped(argv?: readonly string[]) {
+  const [, inner = ''] = argv?.at(-1)?.match(/^exec "\$SHELL" -ic '(.*)'$/s) ?? []
+  return inner.replaceAll("'\\''", "'")
+}
+
 test('opens the fork below or right', async () => {
   const { $, ran } = session()
   expect(await fork($, 'below')).toBe('Opened fork 1 below')
   expect(await fork($, 'right')).toBe('Opened fork 2 right')
   expect(ran.map(argv => argv[1])).toEqual(['hsplit', 'vsplit'])
-  expect(ran[0]?.at(-1)).toBe(
-    `cd '/home/me/my project' && ALT_FORK=1 claude --name 'fork 1' --resume abc --fork-session '--model' 'opus[1m]' '--effort' 'high' '--permission-mode' 'bypassPermissions'; exec "$SHELL"`,
+  const command = unwrapped(ran[0])
+  expect(command).toBe(
+    `cd '/home/me/my project' && ALT_FORK=1 command claude --name 'fork 1' --resume abc --fork-session '--model' 'opus[1m]' '--effort' 'high' '--permission-mode' 'bypassPermissions'; exec "$SHELL"`,
   )
 })
 
 test('calls the default mode by its option name', async () => {
   const { $, ran } = session({ mode: 'default' })
   await fork($, 'below')
-  expect(ran[0]?.at(-1)).toContain(`'--permission-mode' 'manual'`)
+  expect(unwrapped(ran[0])).toContain(`'--permission-mode' 'manual'`)
 })
 
 test('repeats start options, but not the old session or prompt', () => {
@@ -54,7 +61,7 @@ test('repeats start options, but not the old session or prompt', () => {
 test('survives a quote in the folder name', async () => {
   const { $, ran } = session({ folder: "/tmp/uli's" })
   await fork($, 'below')
-  expect(ran[0]?.at(-1)).toContain(`cd '/tmp/uli'\\''s' &&`)
+  expect(unwrapped(ran[0])).toContain(`cd '/tmp/uli'\\''s' &&`)
 })
 
 test('does not fork an empty session', async () => {
