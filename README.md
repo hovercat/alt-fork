@@ -1,6 +1,6 @@
-# alt-fork: open a copy of your Claude chat in a new panel
+# alt-fork: open a copy of your Claude or Copilot chat in a new panel
 
-Claude is in the middle of your work, and you want to ask something else. Press **Alt+E**. A copy of your chat opens in a new panel, and you ask there:
+Your AI is in the middle of your work, and you want to ask something else. Press **Alt+E**. A copy of your chat opens in a new panel, and you ask there:
 
 ```text
 user@laptop:~/shop$ claude
@@ -63,6 +63,6 @@ Each fork has a number, and your first message becomes its name: `fork 1: what i
 ## Good to know
 
 - **Both chats work on the same files.** Let only one of them change code at a time.
-- **The fork has the same settings as your chat**, permissions included. If Claude may do everything without asking, the fork may too.
-- **Alt+O used to switch fast mode.** Type `/fast` for that now.
+- **The fork has the same settings as your chat**, permissions included. If your AI may do everything without asking, the fork may too.
+- **In Claude Code, Alt+O used to switch fast mode.** Type `/fast` for that now.
 - **Not in Terminator?** Alt+E copies a command instead. Paste it into any other terminal to open the fork there.
