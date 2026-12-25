@@ -30,7 +30,7 @@ The fork knows everything you talked about so far. What you ask there never show
 **Alt+E** or **Alt+Plus** opens the fork on the right, **Alt+O** or **Alt+Minus** opens it below.
 
 > [!IMPORTANT]
-> **This README is written by AI.**
+> **Code and documentation are written by AI.** It was made with lots of care, using Claude Opus 5.6 and [reply-alt](https://github.com/hovercat/reply-alt).
 
 ## Install
 
