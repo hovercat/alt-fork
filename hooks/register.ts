@@ -1,9 +1,36 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-// Terminator names a split after the line it draws: "horizontal" puts the new panel below.
-const SPLIT = { below: 'hsplit', right: 'vsplit' } as const
+type Side = 'below' | 'right'
+
+// Both name a split after the line it draws: "horizontal" puts the new panel below.
+const TERMINATOR = { below: 'hsplit', right: 'vsplit' }
+const WINDOWS_TERMINAL = { below: '-H', right: '-V' }
 
 const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`
+
+// PowerShell also takes curly quotes for quotes. A backslash before " is for Windows PowerShell 5, which else loses the ".
+export const quotePowerShell = (text: string, isOld = false) => {
+  const kept = isOld ? text.replace(/(\\*)"/g, '$1$1\\"').replace(/^(.*\s.*?)(\\+)$/s, '$1$2$2') : text
+  return `'${kept.replace(/['‘’‚‛]/g, '$&$&')}'`
+}
+
+// How Windows splits one command line into arguments.
+export function splitCommandLine(line: string) {
+  const args: string[] = []
+  let arg: string | undefined
+  let isQuoted = false
+  for (const [part, slashes = '', mark = ''] of line.matchAll(/(\\*)(")|\\+|\s|[^\\"\s]+/g)) {
+    if (mark) {
+      arg = (arg ?? '') + '\\'.repeat(slashes.length >> 1)
+      if (slashes.length % 2) arg += '"'
+      else isQuoted = !isQuoted
+    } else if (/^\s$/.test(part) && !isQuoted) {
+      if (arg !== undefined) args.push(arg)
+      arg = undefined
+    } else arg = (arg ?? '') + part
+  }
+  return arg === undefined ? args : [...args, arg]
+}
 
 // Start options the fork repeats, and whether each takes one value, several or none.
 const REPEATED: Record<string, 'none' | 'one' | 'many'> = {
@@ -31,35 +58,49 @@ export function repeatedOptions(argv: readonly string[]) {
   return kept
 }
 
-async function sameSettings($: EngineInterface) {
+const CHUNK = 4 * 1024 * 1024 // the most one read may return
+
+// Claude's effort and the names of the session: only the transcript has them, the newest at its end.
+async function readTranscript($: EngineInterface) {
   const { transcriptPath } = await $.session.info()
-  // Only the transcript tells the effort: that of Claude's last answer.
-  const answer = await $.process.run(['sh', '-c', 'tac "$1" | grep -m1 \'"perTurnEffort":\'', 'sh', transcriptPath])
-  const effort = answer.stdout ? JSON.parse(answer.stdout).effort : undefined
+  const found: { effort?: string; custom?: string; ai?: string } = {}
+  let { size: end } = await $.fs.stat(transcriptPath)
+  let cut = '' // the line that starts in the part before
+  while (end > 0 && !(found.effort && (found.custom || found.ai))) {
+    const offset = Math.max(0, end - CHUNK)
+    const lines = ((await $.fs.read(transcriptPath, { offset, length: end - offset })) + cut).split('\n')
+    cut = offset ? lines.shift()! : ''
+    for (const line of lines.reverse()) {
+      if (!found.effort && line.includes('"perTurnEffort":')) found.effort = JSON.parse(line).effort
+      if (!found.custom && line.startsWith('{"type":"custom-title"')) found.custom = JSON.parse(line).customTitle
+      if (!found.ai && line.startsWith('{"type":"ai-title"')) found.ai = JSON.parse(line).aiTitle
+    }
+    end = offset
+  }
+  return found
+}
+
+async function startOptions($: EngineInterface, isWindows: boolean) {
+  const { CLAUDE_PID } = await $.process.hookEnv()
+  if (!isWindows) return (await $.process.run(['cat', `/proc/${CLAUDE_PID}/cmdline`])).stdout.split('\0').slice(1, -1)
+  const ask = `[Console]::OutputEncoding = [Text.Encoding]::UTF8; (Get-CimInstance Win32_Process -Filter 'ProcessId=${CLAUDE_PID}').CommandLine`
+  return splitCommandLine((await $.process.run(['powershell.exe', '-NoProfile', '-Command', ask])).stdout.trim()).slice(1)
+}
+
+async function sameSettings($: EngineInterface, isWindows: boolean, effort?: string) {
   // Live, not from the transcript: that one misses a Shift+Tab until the next message.
   const { value: mode } = await $.state.get({ plugin: 'engine', key: 'mode' })
-  const { CLAUDE_PID } = await $.process.hookEnv()
-  const started = await $.process.run(['cat', `/proc/${CLAUDE_PID}/cmdline`])
-
   const options = ['--model', await $.session.model()]
   if (effort) options.push('--effort', String(effort))
   if (mode) options.push('--permission-mode', mode === 'default' ? 'manual' : mode)
-  return [...options, ...repeatedOptions(started.stdout.split('\0').slice(1, -1))]
+  return [...options, ...repeatedOptions(await startOptions($, isWindows))]
 }
 
 // "Login is slow" becomes "Login is slow fork 1", and a fork of that "Login is slow fork 1.1".
+// Titles: the one given by hand or by this mod, then the one Claude made up.
 export function forkName(titles: readonly (string | undefined)[], number: string) {
   const original = titles.map(title => title?.replace(/\s*\bfork \d+(\.\d+)*$/, '').trim()).find(Boolean)
   return original ? `${original} fork ${number}` : `fork ${number}`
-}
-
-// The name given by hand or by this mod, then the one Claude made up. Only the transcript has them.
-async function titles($: EngineInterface) {
-  const { transcriptPath } = await $.session.info()
-  const last = async (kind: string) =>
-    (await $.process.run(['sh', '-c', 'tac "$1" | grep -m1 "^{\\"type\\":\\"$2\\""', 'sh', transcriptPath, kind])).stdout
-  const [custom, ai] = [await last('custom-title'), await last('ai-title')]
-  return [custom && JSON.parse(custom).customTitle, ai && JSON.parse(ai).aiTitle] as (string | undefined)[]
 }
 
 type Fork = { number: string; topic?: string }
@@ -95,28 +136,54 @@ async function nextNumber($: EngineInterface) {
   }
 }
 
-export async function fork($: EngineInterface, where: keyof typeof SPLIT) {
-  if ((await $.session.turns()) === 0) return 'Nothing to fork yet: send a message first'
+type Start = { folder: string; number: string; name: string; options: readonly string[] }
 
-  const folder = await $.session.root()
-  const number = await nextNumber($)
-  const name = forkName(await titles($), number)
-  const claude = `cd ${quote(folder)} && ALT_FORK=${number} command claude --name ${quote(name)} --resume ${await $.session.id()} --fork-session ${(await sameSettings($)).map(quote).join(' ')}`
-  if (!(await $.env.get('TERMINATOR_UUID'))) {
-    const copied = await $.ui.copy({ text: claude })
-    return copied.isCopied ? 'Not in Terminator. Fork command copied: paste it into another terminal' : `Not in Terminator. Run: ${claude}`
-  }
-
+async function openTerminator($: EngineInterface, where: Side, { folder, number, name, options }: Start) {
+  const claude = `cd ${quote(folder)} && ALT_FORK=${number} command claude ${options.map(quote).join(' ')}`
+  if (!(await $.env.get('TERMINATOR_UUID'))) return copyInstead($, 'Terminator', claude)
   // Interactive (-i), so the fork gets what ~/.zshrc or ~/.bashrc sets, like API keys.
   // The shell afterwards keeps the panel open when Claude ends or fails to start.
   const run = `exec "$SHELL" -ic ${quote(`${claude}; exec "$SHELL"`)}`
-  const split = await $.process.run(['remotinator', SPLIT[where], '-T', name, '-x', run])
+  return $.process.run(['remotinator', TERMINATOR[where], '-T', name, '-x', run])
+}
+
+async function openWindowsTerminal($: EngineInterface, where: Side, { folder, number, name, options }: Start) {
+  // Only PowerShell 7 sets this, for all it starts. The fork gets the same PowerShell.
+  const isNew = Boolean(await $.env.get('POWERSHELL_DISTRIBUTION_CHANNEL'))
+  const args = options.map(option => quotePowerShell(option, !isNew)).join(' ')
+  const claude = `Set-Location -LiteralPath ${quotePowerShell(folder)}; $env:ALT_FORK = '${number}'; claude ${args}`
+  if (!(await $.env.get('WT_SESSION'))) return copyInstead($, 'Windows Terminal', claude)
+  // Encoded, because Windows Terminal would cut the command at each ";". NoExit keeps the panel open afterwards.
+  const bytes = new Uint8Array(Uint16Array.from(claude, (_, i) => claude.charCodeAt(i)).buffer)
+  const shell = [isNew ? 'pwsh.exe' : 'powershell.exe', '-NoLogo', '-NoExit', '-EncodedCommand', bytes.toBase64()]
+  return $.process.run(['wt.exe', '-w', '0', 'split-pane', WINDOWS_TERMINAL[where], '--title', name.replaceAll(';', '\\;'), ...shell])
+}
+
+async function copyInstead($: EngineInterface, terminal: string, command: string) {
+  const copied = await $.ui.copy({ text: command })
+  return copied.isCopied ? `Not in ${terminal}. Fork command copied: paste it into another terminal` : `Not in ${terminal}. Run: ${command}`
+}
+
+export async function fork($: EngineInterface, where: Side) {
+  if ((await $.session.turns()) === 0) return 'Nothing to fork yet: send a message first'
+
+  const isWindows = (await $.session.info()).platform === 'windows'
+  const { effort, custom, ai } = await readTranscript($)
+  const settings = await sameSettings($, isWindows, effort)
+  const folder = await $.session.root()
+  const number = await nextNumber($)
+  const name = forkName([custom, ai], number)
+  const start = { folder, number, name, options: ['--name', name, '--resume', await $.session.id(), '--fork-session', ...settings] }
+
+  const split = isWindows ? await openWindowsTerminal($, where, start) : await openTerminator($, where, start)
+  if (typeof split === 'string') return split
   const answer = (split.stdout + split.stderr).trim()
   return split.exitCode === 0 && !answer.includes('ERROR') ? `Opened ${name} ${where}` : `Fork failed: ${answer}`
 }
 
-// The letters match Terminator's own Ctrl+Shift+E and Ctrl+Shift+O.
-const KEYS = { e: 'right', o: 'below' } as const
+// E and O match Terminator's own Ctrl+Shift+E and Ctrl+Shift+O, plus and minus Windows Terminal's Alt+Shift++ and Alt+Shift+-.
+// "=" is the plus key without Shift on English keyboards.
+const KEYS = { e: 'right', '+': 'right', '=': 'right', o: 'below', '-': 'below' } as const
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -128,7 +195,7 @@ export const register: Register = on => {
     await showName($, e.text)
     return next(e)
   })
-  on('ui.key', { component: 'Prompt', key: ['e', 'o'], meta: true }, ($, e) => {
+  on('ui.key', { component: 'Prompt', key: ['e', '+', '=', 'o', '-'], meta: true }, ($, e) => {
     // Not awaited: a key hook has 50 ms, opening a panel takes longer.
     void fork($, KEYS[e.key as keyof typeof KEYS])
       .catch(error => `Fork failed: ${error}`)

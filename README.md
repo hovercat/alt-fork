@@ -27,18 +27,21 @@ user@laptop:~/shop$ claude
 
 The fork knows everything you talked about so far. What you ask there never shows up in your original chat.
 
-**Alt+E** opens the fork on the right, **Alt+O** opens it below.
+**Alt+E** or **Alt+Plus** opens the fork on the right, **Alt+O** or **Alt+Minus** opens it below.
 
 > [!IMPORTANT]
 > **This README is written by AI.**
 
 ## Install
 
-This works on Linux, in the terminal app [Terminator](https://gnome-terminator.org/).
+This works in two terminal apps:
+
+- on Linux in [Terminator](https://gnome-terminator.org/)
+- on Windows in [Windows Terminal](https://aka.ms/terminal), with PowerShell. Only for Claude Code, not for Copilot.
 
 ### Claude Code
 
-Open Claude Code in Terminator and type this into the chat:
+Open Claude Code in one of them and type this into the chat:
 
 ```
 /plugin install alt-fork --marketplace hovercat/alt-fork
@@ -46,7 +49,7 @@ Open Claude Code in Terminator and type this into the chat:
 
 Answer `y`, then press Enter. Now it works in every project.
 
-### GitHub Copilot CLI
+### GitHub Copilot CLI (Linux)
 
 Run this in your terminal:
 
@@ -56,7 +59,7 @@ copilot plugin install alt-fork@alt-fork
 python3 ~/.copilot/installed-plugins/alt-fork/alt-fork/copilot/copilot_keys.py install
 ```
 
-Copilot's keys can't be changed. So the last line puts a small program in front of `copilot` that catches Alt+E and Alt+O and passes everything else on. It also sets Copilot's status line, which shows what the key did. You need [uv](https://docs.astral.sh/uv/).
+Copilot's keys can't be changed. So the last line puts a small program in front of `copilot` that catches these keys and passes everything else on. It also sets Copilot's status line, which shows what the key did. You need [uv](https://docs.astral.sh/uv/).
 
 ## Many forks open?
 
@@ -68,8 +71,9 @@ Under the prompt you see the number and your first message: `fork 1: what is an 
 
 - **Both chats work on the same files.** Let only one of them change code at a time.
 - **The fork has the same settings as your chat**, permissions included. If your AI may do everything without asking, the fork may too.
+- **On Windows, Alt+Shift+Plus and Alt+Shift+Minus belong to Windows Terminal.** They open an empty panel, not a fork.
 - **In Claude Code, Alt+O used to switch fast mode.** Type `/fast` for that now.
-- **Not in Terminator?** Alt+E copies a command instead. Paste it into any other terminal to open the fork there.
+- **In another terminal?** Alt+E copies a command instead. Paste it into a new panel or window to open the fork there.
 
 ## License
 

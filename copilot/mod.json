@@ -1,1 +1,8 @@
-{ "name": "alt-fork", "keys": { "e": ["fork.py", "right"], "o": ["fork.py", "below"] }, "status": "forks.py" }
+{
+  "name": "alt-fork",
+  "keys": {
+    "e": ["fork.py", "right"], "+": ["fork.py", "right"], "=": ["fork.py", "right"],
+    "o": ["fork.py", "below"], "-": ["fork.py", "below"]
+  },
+  "status": "forks.py"
+}
