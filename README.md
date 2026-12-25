@@ -1,5 +1,7 @@
 # alt-fork: open a copy of your Claude or Copilot chat in a new panel
 
+[![tests](https://github.com/hovercat/alt-fork/actions/workflows/test.yml/badge.svg)](https://github.com/hovercat/alt-fork/actions/workflows/test.yml)
+
 Your AI is in the middle of your work, and you want to ask something else. Press **Alt+E**. A copy of your chat opens in a new panel, and you ask there:
 
 ```text
