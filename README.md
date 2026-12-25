@@ -1,6 +1,6 @@
 # alt-fork: open a copy of your Claude or Copilot chat in a new panel
 
-[![tests](https://github.com/hovercat/alt-fork/actions/workflows/test.yml/badge.svg)](https://github.com/hovercat/alt-fork/actions/workflows/test.yml)
+[![tests](https://github.com/hovercat/alt-fork/actions/workflows/test.yml/badge.svg)](https://github.com/hovercat/alt-fork/actions/workflows/test.yml) [![safety](https://github.com/hovercat/alt-fork/actions/workflows/safety.yml/badge.svg)](https://github.com/hovercat/alt-fork/actions/workflows/safety.yml)
 
 Your AI is in the middle of your work, and you want to ask something else. Press **Alt+E**. A copy of your chat opens in a new panel, and you ask there:
 
@@ -74,6 +74,14 @@ Under the prompt you see the number and your first message: `fork 1: what is an 
 - **On Windows, Alt+Shift+Plus and Alt+Shift+Minus belong to Windows Terminal.** They open an empty panel, not a fork.
 - **In Claude Code, Alt+O used to switch fast mode.** Type `/fast` for that now.
 - **In another terminal?** Alt+E copies a command instead. Paste it into a new panel or window to open the fork there.
+
+## Is it safe?
+
+- **It reads** your chat's name and settings, and how Claude or Copilot was started.
+- **It sends** nothing anywhere by itself. The fork is a normal chat with Claude or Copilot.
+- **It starts** one new panel with your chat in it, with the same permissions as the original.
+
+On every change, GitHub runs the tests, looks for passwords and keys in all commits, and checks the code for known kinds of security holes. The badges at the top show the result. That finds many mistakes, but it's no guarantee, so feel free to read the code.
 
 ## License
 
