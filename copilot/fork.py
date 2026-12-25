@@ -3,7 +3,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["github-copilot-sdk>=1.0.35"]
 # ///
-"""Alt+E and Alt+O in Copilot: fork the chat into a new Terminator panel, right or below."""
+"""Alt+E or Alt+Plus and Alt+O or Alt+Minus in Copilot: fork the chat into a new Terminator panel, right or below."""
 
 import asyncio
 import json

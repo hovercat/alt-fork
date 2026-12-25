@@ -79,7 +79,7 @@ Under the prompt you see the number and your first message: `fork 1: what is an 
 
 - **It reads** your chat's name and settings, and how Claude or Copilot was started.
 - **It sends** nothing anywhere by itself. The fork is a normal chat with Claude or Copilot.
-- **It starts** one new panel with your chat in it, with the same permissions as the original.
+- **It starts** one new panel with your chat in it, with the same permissions as the original. In another terminal it copies the command for that into your clipboard instead.
 
 On every change, GitHub runs the tests, looks for passwords and keys in all commits, and checks the code for known kinds of security holes. The badges at the top show the result. The [OpenSSF Scorecard](https://scorecard.dev) is an outside check: it rates from 0 to 10 how carefully a project is run. None of this is a guarantee, so feel free to read the code. Found a hole? See [SECURITY.md](SECURITY.md).
 
