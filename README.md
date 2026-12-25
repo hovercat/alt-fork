@@ -58,7 +58,9 @@ Copilot's keys can't be changed. So the last line puts a small program in front 
 
 ## Many forks open?
 
-Each fork has a number, and your first message becomes its name: `fork 1: what is an index anyway?` You see it under the prompt. In Copilot you see only the number. If you fork a fork, you get `fork 1.1`.
+Each fork is named after the original chat, plus a number: `Login is slow fork 1`. If you fork a fork, you get `Login is slow fork 1.1`.
+
+Under the prompt you see the number and your first message: `fork 1: what is an index anyway?` In Copilot you see only the number.
 
 ## Good to know
 

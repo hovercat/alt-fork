@@ -9,6 +9,7 @@ import asyncio
 import json
 import os
 import pathlib
+import re
 import shlex
 import subprocess
 import sys
@@ -46,11 +47,19 @@ def same_settings(status):
     return kept
 
 
+def title(chat):
+    """The name of the open chat, which Copilot keeps in a YAML file next to it."""
+    file = chat / "workspace.yaml"
+    line = re.search(r"^name: (.+)$", file.read_text(), re.M) if file.exists() else None
+    return line[1].strip("\"'").replace("''", "'") if line else ""
+
+
 async def fork(status, where):
     if '"type":"user.message"' not in (pathlib.Path(status["transcript_path"]) / "events.jsonl").read_text():
         return "Nothing to fork yet: send a message first"
     parent, folder = status["session_id"], status["cwd"]
     number = forks.next_number(parent)
+    name = forks.name(title(pathlib.Path(status["transcript_path"])), number)
     from copilot import CopilotClient
     from copilot.rpc import SessionsForkRequest
 
@@ -61,7 +70,7 @@ async def fork(status, where):
     CopilotClient._verify_protocol_version = accept
     os.environ["COPILOT_CLI_PATH"] = os.environ["COPILOT_REAL"]
     async with CopilotClient(working_directory=folder) as copilot:
-        new = (await copilot.rpc.sessions.fork(SessionsForkRequest(session_id=parent, name=f"fork {number}"))).session_id
+        new = (await copilot.rpc.sessions.fork(SessionsForkRequest(session_id=parent, name=name))).session_id
     forks.remember(new, number)
     command = f"cd {shlex.quote(folder)} && copilot --resume={new} {shlex.join(same_settings(status))}"
     if "TERMINATOR_UUID" not in os.environ:
@@ -69,9 +78,9 @@ async def fork(status, where):
         return "Not in Terminator. Fork command copied: paste it into another terminal"
     # Interactive (-i), so the fork gets what ~/.zshrc sets. The shell afterwards keeps the panel open.
     run = f'exec "$SHELL" -ic {shlex.quote(command + "; exec \"$SHELL\"")}'
-    split = subprocess.run(["remotinator", SPLIT[where], "-T", f"fork {number}", "-x", run], capture_output=True, text=True)
+    split = subprocess.run(["remotinator", SPLIT[where], "-T", name, "-x", run], capture_output=True, text=True)
     answer = (split.stdout + split.stderr).strip()
-    return f"Opened fork {number} {where}" if split.returncode == 0 and "ERROR" not in answer else f"Fork failed: {answer}"
+    return f"Opened {name} {where}" if split.returncode == 0 and "ERROR" not in answer else f"Fork failed: {answer}"
 
 
 async def main():

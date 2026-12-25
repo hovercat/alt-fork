@@ -47,6 +47,21 @@ async function sameSettings($: EngineInterface) {
   return [...options, ...repeatedOptions(started.stdout.split('\0').slice(1, -1))]
 }
 
+// "Login is slow" becomes "Login is slow fork 1", and a fork of that "Login is slow fork 1.1".
+export function forkName(titles: readonly (string | undefined)[], number: string) {
+  const original = titles.map(title => title?.replace(/\s*\bfork \d+(\.\d+)*$/, '').trim()).find(Boolean)
+  return original ? `${original} fork ${number}` : `fork ${number}`
+}
+
+// The name given by hand or by this mod, then the one Claude made up. Only the transcript has them.
+async function titles($: EngineInterface) {
+  const { transcriptPath } = await $.session.info()
+  const last = async (kind: string) =>
+    (await $.process.run(['sh', '-c', 'tac "$1" | grep -m1 "^{\\"type\\":\\"$2\\""', 'sh', transcriptPath, kind])).stdout
+  const [custom, ai] = [await last('custom-title'), await last('ai-title')]
+  return [custom && JSON.parse(custom).customTitle, ai && JSON.parse(ai).aiTitle] as (string | undefined)[]
+}
+
 type Fork = { number: string; topic?: string }
 
 // The number arrives by environment; stored, it also survives reopening the fork later.
@@ -85,7 +100,7 @@ export async function fork($: EngineInterface, where: keyof typeof SPLIT) {
 
   const folder = await $.session.root()
   const number = await nextNumber($)
-  const name = `fork ${number}`
+  const name = forkName(await titles($), number)
   const claude = `cd ${quote(folder)} && ALT_FORK=${number} command claude --name ${quote(name)} --resume ${await $.session.id()} --fork-session ${(await sameSettings($)).map(quote).join(' ')}`
   if (!(await $.env.get('TERMINATOR_UUID'))) {
     const copied = await $.ui.copy({ text: claude })

@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
-import { fork, repeatedOptions, showName } from './register'
+import { fork, forkName, repeatedOptions, showName } from './register'
 
-function session({ turns = 1, terminator = 'urn:uuid:1', stdout = 'urn:uuid:2', folder = '/home/me/my project', mode = 'bypassPermissions', started = ['claude'], number = '' } = {}) {
+function session({ turns = 1, terminator = 'urn:uuid:1', stdout = 'urn:uuid:2', folder = '/home/me/my project', mode = 'bypassPermissions', started = ['claude'], number = '', custom = '', ai = '' } = {}) {
   const ran: (readonly string[])[] = []
   const copied: string[] = []
   const status: string[] = []
@@ -19,6 +19,8 @@ function session({ turns = 1, terminator = 'urn:uuid:1', stdout = 'urn:uuid:2', 
       run: async (argv: readonly string[]) => {
         const reply = (stdout: string) => ({ exitCode: 0, stdout, stderr: '' })
         if (argv[0] === 'cat') return reply(started.join('\0') + '\0')
+        if (argv.at(-1) === 'custom-title') return reply(custom && JSON.stringify({ customTitle: custom }))
+        if (argv.at(-1) === 'ai-title') return reply(ai && JSON.stringify({ aiTitle: ai }))
         if (argv[0] === 'sh') return reply('{"effort":"high"}')
         ran.push(argv)
         return reply(stdout)
@@ -87,7 +89,20 @@ test('numbers a fork of a fork below its parent', async () => {
   expect(await fork($, 'right')).toBe('Opened fork 2.1 right')
 })
 
-test('names a fork after its first real message', async () => {
+test('names a fork after the original session', async () => {
+  const { $, ran } = session({ ai: "Uli's login" })
+  expect(await fork($, 'right')).toBe("Opened Uli's login fork 1 right")
+  expect(unwrapped(ran[0])).toContain(`--name 'Uli'\\''s login fork 1'`)
+  expect(ran[0]).toContain("Uli's login fork 1")
+})
+
+test('replaces the fork number of the parent, and prefers a name given by hand', () => {
+  expect(forkName(['Login fork 2', 'Slow login'], '2.1')).toBe('Login fork 2.1')
+  expect(forkName(['fork 3', 'Slow login'], '3.1')).toBe('Slow login fork 3.1')
+  expect(forkName([undefined, undefined], '1')).toBe('fork 1')
+})
+
+test('shows the first real message of a fork', async () => {
   const { $, status } = session({ number: '2' })
   await showName($)
   await showName($, '/model')

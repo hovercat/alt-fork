@@ -1,6 +1,7 @@
 """The number of each fork, and the part of the status line that shows it."""
 import json
 import pathlib
+import re
 
 FORKS = pathlib.Path.home() / ".local/state/copilot-alt/forks.json"
 
@@ -16,6 +17,14 @@ def next_number(parent):
     save(known)
     above = known.get("number", {}).get(parent)
     return f"{above}.{count}" if above else str(count)
+
+
+def name(title, number):
+    """"Login is slow" becomes "Login is slow fork 1", and a fork of that "Login is slow fork 1.1"."""
+    original = re.sub(r"\s*\bfork \d+(\.\d+)*$", "", title).strip()
+    if len(original) > 50:  # Copilot names some chats after their whole first message
+        original = original[:49] + "…"
+    return f"{original} fork {number}".strip()
 
 
 def remember(session, number):
