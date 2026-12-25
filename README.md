@@ -68,3 +68,7 @@ Under the prompt you see the number and your first message: `fork 1: what is an 
 - **The fork has the same settings as your chat**, permissions included. If your AI may do everything without asking, the fork may too.
 - **In Claude Code, Alt+O used to switch fast mode.** Type `/fast` for that now.
 - **Not in Terminator?** Alt+E copies a command instead. Paste it into any other terminal to open the fork there.
+
+## License
+
+[CC BY 4.0](LICENSE): use, change and share it, also commercially, as long as you credit hovercat.

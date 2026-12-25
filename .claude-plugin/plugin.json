@@ -1,1 +1,1 @@
-{ "name": "alt-fork", "version": "0.1.0", "description": "Press Alt+E to fork your Claude Code or Copilot session into a new Terminator panel" }
+{ "name": "alt-fork", "version": "0.1.0", "license": "CC-BY-4.0", "description": "Press Alt+E to fork your Claude Code or Copilot session into a new Terminator panel" }
