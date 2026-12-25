@@ -1,6 +1,6 @@
 # alt-fork: open a copy of your Claude or Copilot chat in a new panel
 
-[![tests](https://github.com/hovercat/alt-fork/actions/workflows/test.yml/badge.svg)](https://github.com/hovercat/alt-fork/actions/workflows/test.yml) [![safety](https://github.com/hovercat/alt-fork/actions/workflows/safety.yml/badge.svg)](https://github.com/hovercat/alt-fork/actions/workflows/safety.yml)
+[![tests](https://github.com/hovercat/alt-fork/actions/workflows/test.yml/badge.svg)](https://github.com/hovercat/alt-fork/actions/workflows/test.yml) [![safety](https://github.com/hovercat/alt-fork/actions/workflows/safety.yml/badge.svg)](https://github.com/hovercat/alt-fork/actions/workflows/safety.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/hovercat/alt-fork/badge)](https://scorecard.dev/viewer/?uri=github.com/hovercat/alt-fork)
 
 Your AI is in the middle of your work, and you want to ask something else. Press **Alt+E**. A copy of your chat opens in a new panel, and you ask there:
 
@@ -81,7 +81,7 @@ Under the prompt you see the number and your first message: `fork 1: what is an 
 - **It sends** nothing anywhere by itself. The fork is a normal chat with Claude or Copilot.
 - **It starts** one new panel with your chat in it, with the same permissions as the original.
 
-On every change, GitHub runs the tests, looks for passwords and keys in all commits, and checks the code for known kinds of security holes. The badges at the top show the result. That finds many mistakes, but it's no guarantee, so feel free to read the code.
+On every change, GitHub runs the tests, looks for passwords and keys in all commits, and checks the code for known kinds of security holes. The badges at the top show the result. The [OpenSSF Scorecard](https://scorecard.dev) is an outside check: it rates from 0 to 10 how carefully a project is run. None of this is a guarantee, so feel free to read the code. Found a hole? See [SECURITY.md](SECURITY.md).
 
 ## License
 
